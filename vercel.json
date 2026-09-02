@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/matches.py": { "maxDuration": 30 },
+    "api/results.py": { "maxDuration": 60 }
+  }
+}

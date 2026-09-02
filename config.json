@@ -1,0 +1,8 @@
+{
+  "source_url": "https://ondebola.com/",
+  "daily_refresh_hour": 8,
+  "daily_refresh_minute": 0,
+  "timezone": "Europe/Lisbon",
+  "host": "0.0.0.0",
+  "port": 8787
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Football results</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="page">
+    <nav class="tabs" aria-label="Board sections">
+      <a class="tab" href="/">TV board</a>
+      <a class="tab active" href="/results.html">Results</a>
+    </nav>
+    <header>
+      <div>
+        <p class="eyebrow">Local board · BBC Sport</p>
+        <h1>Latest results</h1>
+        <p class="sub">Scores and kick-off times (Portugal time)</p>
+      </div>
+      <div class="actions">
+        <button id="refresh" type="button">Refresh results</button>
+        <p id="meta" class="meta">Loading…</p>
+      </div>
+    </header>
+    <p id="status" class="status" hidden></p>
+    <fieldset class="filters">
+      <legend>Competitions</legend>
+      <div id="filters" class="filter-row"></div>
+    </fieldset>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>League</th>
+            <th>Match</th>
+            <th>Score</th>
+            <th class="hide-narrow">Status</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <footer>
+      Scores and kick-off times from <a href="https://www.bbc.com/sport/football" target="_blank" rel="noopener">BBC Sport</a>.
+      Google Search sports cards are blocked for automated fetches on this PC.
+      Times shown in Europe/Lisbon. Benfica fixtures are highlighted.
+    </footer>
+  </div>
+  <script src="/results.js"></script>
+</body>
+</html>
