@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from datetime import datetime, timedelta
@@ -111,22 +112,32 @@ def daily_loop():
         time.sleep(2)
 
 
+def listen_addr(cfg_host: str, cfg_port: int) -> tuple[str, int]:
+    # IIS HttpPlatformHandler assigns a private port and reverse-proxies.
+    platform_port = os.environ.get("HTTP_PLATFORM_PORT")
+    if platform_port:
+        return "127.0.0.1", int(platform_port)
+    return cfg_host, int(cfg_port)
+
+
 def main():
     cfg = load_config()
-    host = cfg.get("host", "127.0.0.1")
-    port = int(cfg.get("port", 8787))
+    host, port = listen_addr(cfg.get("host", "0.0.0.0"), cfg.get("port", 8787))
     WWW.mkdir(exist_ok=True)
-    try:
-        refresh()
-        print("Initial TV fetch complete.")
-    except Exception as exc:
-        print(f"Initial TV fetch failed (using cache if present): {exc}")
-    try:
-        refresh_results()
-        print("Initial results fetch complete.")
-    except Exception as exc:
-        print(f"Initial results fetch failed (using cache if present): {exc}")
 
+    def boot_fetch():
+        try:
+            refresh()
+            print("Initial TV fetch complete.")
+        except Exception as exc:
+            print(f"Initial TV fetch failed (using cache if present): {exc}")
+        try:
+            refresh_results()
+            print("Initial results fetch complete.")
+        except Exception as exc:
+            print(f"Initial results fetch failed (using cache if present): {exc}")
+
+    threading.Thread(target=boot_fetch, daemon=True).start()
     threading.Thread(target=daily_loop, daemon=True).start()
     httpd = ThreadingHTTPServer((host, port), Handler)
     print(f"Liga Portugal TV board: http://{host}:{port}/")
