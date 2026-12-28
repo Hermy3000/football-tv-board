@@ -1,0 +1,12 @@
+{
+  "liga-portugal": {"name": "Liga Portugal", "style": "lp", "bbc": "portuguese-primeira-liga"},
+  "premier-league": {"name": "Premier League", "style": "pl", "bbc": "premier-league"},
+  "la-liga": {"name": "La Liga", "style": "ll", "bbc": "spanish-la-liga"},
+  "champions-league": {"name": "Champions League", "style": "cl", "bbc": "champions-league"},
+  "europa-league": {"name": "Europa League", "style": "el", "bbc": "europa-league"},
+  "taca-de-portugal": {"name": "Taça de Portugal", "style": "lp", "fotmob": "186/fixtures/taca-de-portugal"},
+  "taca-da-liga": {"name": "Taça da Liga", "style": "lp", "fotmob": "187/fixtures/league-cup"},
+  "fa-cup": {"name": "FA Cup", "style": "pl", "fotmob": "132/fixtures/fa-cup"},
+  "efl-cup": {"name": "EFL Cup", "style": "pl", "fotmob": "133/fixtures/efl-cup"},
+  "copa-del-rey": {"name": "Copa del Rey", "style": "ll", "fotmob": "138/fixtures/copa-del-rey"}
+}

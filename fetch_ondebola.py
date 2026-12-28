@@ -7,6 +7,7 @@ import os
 import re
 import html
 import tempfile
+import unicodedata
 import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -97,6 +98,24 @@ def parse_kickoff(date_cell: str, now: datetime) -> tuple[str, str | None]:
 
 def competition_label(extra: str) -> str | None:
     extra_l = extra.lower()
+    plain = "".join(
+        char for char in unicodedata.normalize("NFD", extra_l)
+        if not unicodedata.combining(char)
+    )
+    if "futsal" in plain or "feminino" in plain:
+        return None
+    if "taca de portugal" in plain or "taca portugal" in plain:
+        return "Taça de Portugal"
+    if "taca da liga" in plain and ("ingl" in plain or "inglesa" in plain):
+        return "EFL Cup"
+    if "taca da liga" in plain or "allianz cup" in plain:
+        return "Taça da Liga"
+    if any(name in plain for name in ("fa cup", "taca de inglaterra", "taca inglaterra")):
+        return "FA Cup"
+    if any(name in plain for name in ("efl cup", "carabao cup", "league cup", "taca liga inglesa")):
+        return "EFL Cup"
+    if any(name in plain for name in ("copa del rey", "taca do rei", "taca de espanha", "taca espanha")):
+        return "Copa del Rey"
     if "liga portugal 2" in extra_l or "liga 2" in extra_l:
         return None
     if "liga campeões" in extra_l or "champions league" in extra_l:

@@ -4,45 +4,9 @@ const rowsEl = document.getElementById("rows");
 const btn = document.getElementById("refresh");
 const filtersEl = document.getElementById("filters");
 
-const LEAGUE_ORDER = [
-  "Liga Portugal",
-  "Premier League",
-  "La Liga",
-  "Champions League",
-  "Europa League",
-];
-
-const LEAGUE_CLASS = {
-  "Liga Portugal": "lp",
-  "Premier League": "pl",
-  "La Liga": "ll",
-  "Champions League": "cl",
-  "Europa League": "el",
-};
-
-const STORAGE_KEY = "tvboard-filters";
-
 let allData = { matches: [], fetched_at: null };
-let enabled = new Set(LEAGUE_ORDER);
-
-function loadFilterState(available) {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (Array.isArray(raw) && raw.length) {
-      enabled = new Set(raw.filter((name) => available.includes(name)));
-      for (const name of available) {
-        if (!raw.includes(name)) enabled.add(name);
-      }
-    }
-  } catch {
-    /* ignore */
-  }
-  if (!enabled.size) enabled = new Set(available);
-}
-
-function saveFilterState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([...enabled]));
-}
+let competitionsByName = new Map();
+let hidden = new Set();
 
 function fmtFetched(iso) {
   if (!iso) return "never";
@@ -63,54 +27,9 @@ function showStatus(msg, isError) {
   statusEl.classList.toggle("error", Boolean(isError));
 }
 
-function escapeHtml(s) {
-  return String(s ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function availableLeagues(matches) {
-  const present = new Set(matches.map((m) => m.league).filter(Boolean));
-  const ordered = LEAGUE_ORDER.filter((name) => present.has(name));
-  for (const name of present) {
-    if (!ordered.includes(name)) ordered.push(name);
-  }
-  return ordered;
-}
-
-function renderFilters(matches) {
-  const leagues = availableLeagues(matches);
-  loadFilterState(leagues);
-  filtersEl.innerHTML = leagues
-    .map((name) => {
-      const id = `f-${name.replace(/\s+/g, "-").toLowerCase()}`;
-      const checked = enabled.has(name) ? "checked" : "";
-      const cls = LEAGUE_CLASS[name] || "lp";
-      return `<label class="filter ${cls}" for="${id}">
-        <input type="checkbox" id="${id}" value="${escapeHtml(name)}" ${checked}>
-        <span>${escapeHtml(name)}</span>
-      </label>`;
-    })
-    .join("");
-  filtersEl.querySelectorAll("input[type=checkbox]").forEach((box) => {
-    box.addEventListener("change", () => {
-      if (box.checked) enabled.add(box.value);
-      else enabled.delete(box.value);
-      if (![...filtersEl.querySelectorAll("input")].some((el) => el.checked)) {
-        box.checked = true;
-        enabled.add(box.value);
-      }
-      saveFilterState();
-      renderTable();
-    });
-  });
-}
-
 function renderTable() {
   const matches = allData.matches || [];
-  const visible = matches.filter((m) => enabled.has(m.league));
+  const visible = matches.filter((m) => !hidden.has(m.league));
   metaEl.textContent = `${visible.length} of ${matches.length} results · last fetch ${fmtFetched(allData.fetched_at)}`;
   if (!visible.length) {
     rowsEl.innerHTML =
@@ -120,11 +39,11 @@ function renderTable() {
   rowsEl.innerHTML = visible
     .map((m) => {
       const cls = [m.benfica ? "benfica" : "", m.live ? "live" : ""].filter(Boolean).join(" ");
-      const badge = LEAGUE_CLASS[m.league] || "lp";
+      const competition = competitionsByName.get(m.league);
       const scoreCls = m.live ? "score live" : "score";
       return `<tr class="${cls}">
       <td>${escapeHtml(m.date_display)}</td>
-      <td><span class="league ${badge}">${escapeHtml(m.league || "")}</span></td>
+      <td>${competition ? competitionLink(competition, true) : escapeHtml(m.league)}</td>
       <td class="match">${escapeHtml(m.home)} <span class="vs">vs</span> ${escapeHtml(m.away)}</td>
       <td class="${scoreCls}">${escapeHtml(m.home_score)}–${escapeHtml(m.away_score)}</td>
       <td class="hide-narrow">${escapeHtml(m.status || "FT")}</td>
@@ -135,7 +54,6 @@ function renderTable() {
 
 function render(data) {
   allData = data;
-  renderFilters(data.matches || []);
   renderTable();
 }
 
@@ -158,6 +76,9 @@ async function loadJson(urls, opts) {
 }
 
 async function load() {
+  const competitions = await competitionsReady;
+  competitionsByName = new Map(competitions.map((competition) => [competition.name, competition]));
+  hidden = renderCompetitionFilters(filtersEl, competitions, renderTable);
   render(await loadJson(["/api/results", "/data/results.json"]));
 }
 

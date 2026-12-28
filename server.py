@@ -11,6 +11,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from api.competition import competition_response
 from fetch_ondebola import load_cached, load_config, refresh, lisbon_tz
 from fetch_results import load_cached_results, refresh_results
 
@@ -36,6 +37,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if path == "/api/competition":
+            return self._json(*competition_response(self.path))
         if path == "/api/matches":
             data = load_cached()
             if data is None:

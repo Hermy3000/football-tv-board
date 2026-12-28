@@ -13,10 +13,10 @@ import re
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 
+from competitions import COMPETITIONS, fetch_cup
 from fetch_ondebola import DATA_DIR, lisbon_tz
 
 RESULTS_FILE = DATA_DIR / "results.json"
@@ -27,17 +27,16 @@ USER_AGENT = (
 )
 
 LEAGUES: list[tuple[str, str]] = [
-    ("Liga Portugal", "portuguese-primeira-liga"),
-    ("Premier League", "premier-league"),
-    ("La Liga", "spanish-la-liga"),
-    ("Champions League", "champions-league"),
-    ("Europa League", "europa-league"),
+    (competition["name"], competition["bbc"])
+    for competition in COMPETITIONS.values()
+    if "bbc" in competition
 ]
+CUPS = [competition for competition in COMPETITIONS.values() if "fotmob" in competition]
 
 _INITIAL_RE = re.compile(r'window\.__INITIAL_DATA__="((?:\\.|[^"\\])*)"')
 
 
-def _fetch(url: str) -> str:
+def _fetch(url: str, timeout: int = 15) -> str:
     req = urllib.request.Request(
         url,
         headers={
@@ -46,7 +45,7 @@ def _fetch(url: str) -> str:
             "Accept-Language": "en-GB,en;q=0.9",
         },
     )
-    with urllib.request.urlopen(req, timeout=25) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8", "replace")
 
 
@@ -55,6 +54,40 @@ def _parse_initial(html: str) -> Any:
     if not m:
         return None
     return json.loads(json.loads('"' + m.group(1) + '"'))
+
+
+def fetch_competition(competition: dict) -> dict:
+    now = datetime.now(tz=lisbon_tz())
+    if "fotmob" in competition:
+        return {"kind": "cup", **fetch_cup(competition, now)}
+
+    source = f"https://www.bbc.com/sport/football/{competition['bbc']}/table"
+    payload = _parse_initial(_fetch(source, timeout=12))
+    rows = []
+    if payload:
+        for key, block in payload["data"].items():
+            if not key.startswith("football-table?"):
+                continue
+            for tournament in block["data"]["tournaments"]:
+                for stage in tournament.get("stages", []):
+                    for round_data in stage.get("rounds", []):
+                        for team in round_data.get("participants", []):
+                            if not isinstance(team.get("points"), int) or not team.get("rank"):
+                                continue
+                            rows.append({
+                                "rank": team["rank"],
+                                "team": team["name"],
+                                "played": team["matchesPlayed"],
+                                "won": team["wins"],
+                                "drawn": team["draws"],
+                                "lost": team["losses"],
+                                "difference": team["goalDifference"],
+                                "points": team["points"],
+                            })
+    if not rows:
+        raise ValueError("Standings data missing")
+    rows.sort(key=lambda row: row["rank"])
+    return {"kind": "standings", "source": source, "source_name": "BBC Sport", "rows": rows}
 
 
 def _walk_events(obj: Any, out: list[dict[str, Any]]) -> None:
@@ -154,10 +187,14 @@ def refresh_results() -> dict[str, Any]:
     now = datetime.now(tz=lisbon_tz())
     matches: list[dict[str, Any]] = []
     errors: list[str] = []
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=len(LEAGUES) + len(CUPS)) as pool:
         futs = {
             pool.submit(_fetch_league, league, slug, now): league
             for league, slug in LEAGUES
+        }
+        cup_futures = {
+            pool.submit(fetch_cup, competition, now): competition["name"]
+            for competition in CUPS
         }
         for fut in as_completed(futs):
             league = futs[fut]
@@ -165,6 +202,11 @@ def refresh_results() -> dict[str, Any]:
                 matches.extend(fut.result())
             except Exception as exc:  # pragma: no cover
                 errors.append(f"{league}: {exc}")
+        for fut in as_completed(cup_futures):
+            try:
+                matches.extend(fut.result()["results"])
+            except (OSError, ValueError, KeyError) as exc:
+                errors.append(f"{cup_futures[fut]}: {exc}")
 
     matches.sort(key=lambda m: m.get("kickoff_iso") or "", reverse=True)
     cutoff = (now - timedelta(days=21)).isoformat()
