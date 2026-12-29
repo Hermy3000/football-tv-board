@@ -8,5 +8,8 @@
   "taca-da-liga": {"name": "Taça da Liga", "style": "lp", "fotmob": "187/fixtures/league-cup"},
   "fa-cup": {"name": "FA Cup", "style": "pl", "fotmob": "132/fixtures/fa-cup"},
   "efl-cup": {"name": "EFL Cup", "style": "pl", "fotmob": "133/fixtures/efl-cup"},
-  "copa-del-rey": {"name": "Copa del Rey", "style": "ll", "fotmob": "138/fixtures/copa-del-rey"}
+  "copa-del-rey": {"name": "Copa del Rey", "style": "ll", "fotmob": "138/fixtures/copa-del-rey"},
+  "supertaca": {"name": "Supertaça", "style": "lp", "fotmob": "188/fixtures/super-cup", "previous_edition": true},
+  "community-shield": {"name": "Community Shield", "style": "pl", "fotmob": "247/fixtures/community-shield", "previous_edition": true},
+  "spanish-super-cup": {"name": "Spanish Super Cup", "style": "ll", "fotmob": "139/fixtures/supercopa-de-espana", "previous_edition": true}
 }

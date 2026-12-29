@@ -7,6 +7,7 @@ import re
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "public" if (ROOT / "public").exists() else ROOT / "www"
@@ -16,8 +17,7 @@ _NEXT_DATA = re.compile(r'<script\b[^>]*\bid="__NEXT_DATA__"[^>]*>(.*?)</script>
 _SCORE = re.compile(r"(\d+)\s*[-–]\s*(\d+)")
 
 
-def fetch_cup(competition: dict, now: datetime) -> dict:
-    source = f"https://www.fotmob.com/en-GB/leagues/{competition['fotmob']}"
+def _fetch_cup_page(source: str) -> dict:
     request = urllib.request.Request(source, headers={
         "User-Agent": "Mozilla/5.0",
         "Accept": "text/html",
@@ -27,17 +27,37 @@ def fetch_cup(competition: dict, now: datetime) -> dict:
     data = _NEXT_DATA.search(page)
     if not data:
         raise ValueError("Cup fixture data missing")
-    props = json.loads(data.group(1))["props"]["pageProps"]
-    matches = props["overview"]["matches"]["allMatches"]
-    fixtures, results = [], []
+    return json.loads(data.group(1))["props"]["pageProps"]
+
+
+def _cup_matches(page: dict, league: str, source: str, now: datetime) -> list[dict]:
+    matches = page["overview"]["matches"]["allMatches"]
+    items = []
     for match in matches:
-        item = cup_match(match, competition["name"], source, now)
-        if item is None:
-            continue
-        if "home_score" in item:
-            results.append(item)
-        else:
-            fixtures.append(item)
+        item = cup_match(match, league, source, now)
+        if item is not None:
+            items.append(item)
+    return items
+
+
+def fetch_cup(competition: dict, now: datetime, *, include_previous: bool = False) -> dict:
+    source = f"https://www.fotmob.com/en-GB/leagues/{competition['fotmob']}"
+    league = competition["name"]
+    page = _fetch_cup_page(source)
+    items = _cup_matches(page, league, source, now)
+    fixtures = [item for item in items if "home_score" not in item]
+    results = [item for item in items if "home_score" in item]
+
+    seasons = page.get("allAvailableSeasons") or []
+    if include_previous and competition.get("previous_edition") and not results and len(seasons) > 1:
+        query = urlencode({"season": seasons[1].replace("/", "-")})
+        previous_url = f"{source}?{query}"
+        try:
+            previous = _cup_matches(_fetch_cup_page(previous_url), league, previous_url, now)
+        except (OSError, ValueError, KeyError, TypeError):
+            previous = []
+        results = [item for item in previous if "home_score" in item and not item["live"]]
+
     fixtures.sort(key=lambda match: match["kickoff_iso"])
     results.sort(key=lambda match: match["kickoff_iso"], reverse=True)
     return {

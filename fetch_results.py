@@ -59,7 +59,7 @@ def _parse_initial(html: str) -> Any:
 def fetch_competition(competition: dict) -> dict:
     now = datetime.now(tz=lisbon_tz())
     if "fotmob" in competition:
-        return {"kind": "cup", **fetch_cup(competition, now)}
+        return {"kind": "cup", **fetch_cup(competition, now, include_previous=True)}
 
     source = f"https://www.bbc.com/sport/football/{competition['bbc']}/table"
     payload = _parse_initial(_fetch(source, timeout=12))

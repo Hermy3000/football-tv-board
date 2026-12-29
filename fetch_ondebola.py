@@ -104,6 +104,23 @@ def competition_label(extra: str) -> str | None:
     )
     if "futsal" in plain or "feminino" in plain:
         return None
+    if any(name in plain for name in (
+        "community shield", "supertaca inglesa", "supertaca de inglaterra", "supertaca inglaterra",
+    )):
+        return "Community Shield"
+    if any(name in plain for name in (
+        "supercopa de espana", "supercopa espanhola", "supertaca de espanha",
+        "supertaca espanha", "supertaca espanhola", "spanish super cup",
+    )):
+        return "Spanish Super Cup"
+    if (
+        plain.strip() == "supertaca"
+        or plain.startswith("supertaca,")
+        or any(name in plain for name in (
+            "supertaca candido", "supertaca de portugal", "supertaca portugal", "supertaca portuguesa",
+        ))
+    ):
+        return "Supertaça"
     if "taca de portugal" in plain or "taca portugal" in plain:
         return "Taça de Portugal"
     if "taca da liga" in plain and ("ingl" in plain or "inglesa" in plain):

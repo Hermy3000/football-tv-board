@@ -3,6 +3,14 @@ const typeEl = document.getElementById("competition-type");
 const statusEl = document.getElementById("competition-status");
 const contentEl = document.getElementById("competition-content");
 const sourceEl = document.getElementById("competition-source");
+const cupDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Lisbon",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 function renderStandings(rows, name) {
   const tableRows = rows.map((row) => `<tr>
@@ -30,7 +38,7 @@ function renderStandings(rows, name) {
 
 function cupSection(title, matches, showScores, emptyMessage) {
   const rows = matches.map((match) => `<tr${match.benfica ? ' class="benfica"' : ""}>
-    <td>${escapeHtml(match.date_display)}</td>
+    <td><time datetime="${escapeHtml(match.kickoff_iso)}">${escapeHtml(cupDate.format(new Date(match.kickoff_iso)))}</time></td>
     <td class="match">${escapeHtml(match.home)} <span class="vs">vs</span> ${escapeHtml(match.away)}</td>
     <td${showScores ? ' class="score"' : ""}>${showScores
       ? `${escapeHtml(match.home_score)}–${escapeHtml(match.away_score)} <span class="vs">${escapeHtml(match.status)}</span>`
